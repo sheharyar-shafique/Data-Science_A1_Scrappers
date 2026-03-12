@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🛒 PK Supermarket Price Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0f1a;
+      --surface: #161929;
+      --surface2: #1e2235;
+      --border: #2a2f4a;
+      --accent1: #6c63ff;
+      --accent2: #00d4aa;
+      --accent3: #ff6b6b;
+      --accent4: #ffd166;
+      --accent5: #4fc3f7;
+      --text: #e8ecf5;
+      --text-muted: #7d87a8;
+      --radius: 14px;
+      --shadow: 0 4px 32px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1b35 0%, #0d1526 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .header-icon {
+      font-size: 2.2rem;
+      filter: drop-shadow(0 0 12px #6c63ff88);
+    }
+    .header-text h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .header-badge {
+      margin-left: auto;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .badge span { color: var(--accent2); }
+
+    /* ── Main layout ── */
+    main { padding: 32px 40px; max-width: 1400px; margin: 0 auto; }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      margin-top: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── KPI cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .kpi-card.c1::before { background: linear-gradient(90deg, var(--accent1), #818cf8); }
+    .kpi-card.c2::before { background: linear-gradient(90deg, var(--accent2), #34d399); }
+    .kpi-card.c3::before { background: linear-gradient(90deg, var(--accent3), #f97316); }
+    .kpi-card.c4::before { background: linear-gradient(90deg, var(--accent4), #f59e0b); }
+    .kpi-card.c5::before { background: linear-gradient(90deg, var(--accent5), #38bdf8); }
+    .kpi-card:hover { transform: translateY(-3px); border-color: #3a4060; }
+    .kpi-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .kpi-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* ── Chart grid ── */
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .chart-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 1100px) {
+      .chart-grid-2 { grid-template-columns: 1fr; }
+      .chart-grid-3 { grid-template-columns: 1fr 1fr; }
+      main { padding: 20px; }
+      header { padding: 16px 20px; }
+    }
+    @media (max-width: 700px) {
+      .chart-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Chart cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .card-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    /* ── Table ── */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    thead tr {
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #1e2235;
+      color: var(--text);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+    .pill-metro   { background: #6c63ff22; color: #a78bfa; border: 1px solid #6c63ff44; }
+    .pill-imtiaz  { background: #00d4aa22; color: #34d399; border: 1px solid #00d4aa44; }
+    .pill-alfatah { background: #ff6b6b22; color: #f87171; border: 1px solid #ff6b6b44; }
+    .pill-chaseup { background: #ffd16622; color: #fbbf24; border: 1px solid #ffd16644; }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .filter-btn {
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      border-color: var(--accent1);
+      color: #a78bfa;
+      background: #6c63ff18;
+    }
+
+    /* ── Correlation cards ── */
+    .corr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .corr-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .corr-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .corr-r { font-size: 1.5rem; font-weight: 800; }
+    .corr-r.pos { color: var(--accent2); }
+    .corr-r.neg { color: var(--accent3); }
+    .corr-r.neutral { color: var(--accent4); }
+    .corr-interp { font-size: 0.7rem; color: var(--text-muted); margin-top: 6px; }
+
+    /* ── Source tag ── */
+    footer {
+      text-align: center;
+      padding: 32px;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      border-top: 1px solid var(--border);
+      margin-top: 60px;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .card, .kpi-card, .corr-card {
+      animation: fadeUp 0.5s ease both;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">🛒</div>
+  <div class="header-text">
+    <h1>Pakistani Supermarket Price Dashboard</h1>
+    <p>Price dispersion analysis across chains &amp; cities · Run: 2026-03-11</p>
+  </div>
+  <div class="header-badge">
+    <div class="badge">Raw rows <span>550,000</span></div>
+    <div class="badge">Processed <span>547,084</span></div>
+    <div class="badge">Products <span>196</span></div>
+    <div class="badge">Chains <span>4</span></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- KPI row -->
+  <div class="section-title">Pipeline Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi-card c1">
+      <div class="kpi-label">Avg. CV</div>
+      <div class="kpi-value" style="color:#a78bfa">0.79</div>
+      <div class="kpi-sub">Coefficient of variation</div>
+    </div>
+    <div class="kpi-card c2">
+      <div class="kpi-label">Avg Spread Ratio</div>
+      <div class="kpi-value" style="color:#34d399">21.9×</div>
+      <div class="kpi-sub">Max / min price ratio</div>
+    </div>
+    <div class="kpi-card c3">
+      <div class="kpi-label">Unique Products</div>
+      <div class="kpi-value" style="color:#f87171">196</div>
+      <div class="kpi-sub">Matched across chains</div>
+    </div>
+    <div class="kpi-card c4">
+      <div class="kpi-label">Sync Score</div>
+      <div class="kpi-value" style="color:#fbbf24">99.2%</div>
+      <div class="kpi-sub">Cross-store price sync</div>
+    </div>
+    <div class="kpi-card c5">
+      <div class="kpi-label">Chains</div>
+      <div class="kpi-value" style="color:#4fc3f7">4</div>
+      <div class="kpi-sub">Metro · Imtiaz · Al-Fatah · ChaseUp</div>
+    </div>
+    <div class="kpi-card c1">
+      <div class="kpi-label">Cities</div>
+      <div class="kpi-value" style="color:#a78bfa">4</div>
+      <div class="kpi-sub">KHI · LHR · ISB · FSD</div>
+    </div>
+  </div>
+
+  <!-- LDI + Store Metrics -->
+  <div class="section-title">Leader Dominance Index (LDI)</div>
+  <div class="chart-grid-2">
+    <div class="card">
+      <div class="card-title">LDI by Chain &amp; City</div>
+      <div class="card-sub">Fraction of products where chain offers lowest price</div>
+      <div class="chart-wrap"><canvas id="ldiBar" height="240"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Price Index vs Volatility</div>
+      <div class="card-sub">Avg category price index (1 = market avg) · Volatility score</div>
+      <div class="chart-wrap"><canvas id="storeScatter" height="240"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Category LDI -->
+  <div class="section-title">Category-Level Price Leadership</div>
+  <div class="card">
+    <div class="card-title">Category LDI Heatmap</div>
+    <div class="card-sub">Which chain leads on price per product category</div>
+    <div class="filter-bar" id="catFilter"></div>
+    <div class="chart-wrap"><canvas id="catBar" height="160"></canvas></div>
+  </div>
+
+  <!-- Product dispersion -->
+  <div class="section-title">Product Price Dispersion</div>
+  <div class="chart-grid-2">
+    <div class="card">
+      <div class="card-title">CV Distribution by Category</div>
+      <div class="card-sub">Coefficient of variation per product — higher = more dispersed</div>
+      <div class="chart-wrap"><canvas id="cvBox" height="260"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 15 Most Dispersed Products</div>
+      <div class="card-sub">Ranked by price spread ratio (max/min)</div>
+      <div class="chart-wrap"><canvas id="spreadBar" height="260"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Correlations -->
+  <div class="section-title">Correlation Analysis</div>
+  <div class="corr-grid">
+    <div class="corr-card">
+      <div class="corr-label">Size vs Dispersion</div>
+      <div class="corr-r neg">r = −0.117</div>
+      <div class="corr-interp">Negligible negative correlation · p=0.10</div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-label">Brand Tier vs Volatility</div>
+      <div class="corr-r neutral">r = 0.003</div>
+      <div class="corr-interp">Negligible positive correlation · p=0.97</div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-label">Cross-Store Sync</div>
+      <div class="corr-r pos">0.9921</div>
+      <div class="corr-interp">High synchronization — prices move together across chains</div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-label">Brand Tier Avg CV</div>
+      <div class="corr-r neutral" style="font-size:1rem;line-height:1.7">
+        Economy 0.798<br/>Mid 0.786<br/>Premium 0.790
+      </div>
+      <div class="corr-interp">Very similar dispersion across tiers</div>
+    </div>
+  </div>
+
+  <!-- Store metrics table -->
+  <div class="section-title">Store Metrics Detail</div>
+  <div class="card">
+    <div class="card-title">All Chain-City Performance</div>
+    <div class="card-sub">Price index, median deviation (PKR), volatility &amp; price leadership</div>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table id="storeTable">
+        <thead>
+          <tr>
+            <th>Chain</th><th>City</th>
+            <th>Price Index</th>
+            <th>Median Dev (PKR)</th>
+            <th>Volatility</th>
+            <th>Price Leadership %</th>
+          </tr>
+        </thead>
+        <tbody id="storeTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Pakistani Supermarket Price Dispersion Pipeline · Data: Daraz.pk &amp; Naheed.pk (live) + Metro / Imtiaz / Al-Fatah / ChaseUp (simulated) · 2026-03-11
+</footer>
+
+<script>
+// ─── Data (embedded from CSV outputs) ───────────────────────────────────────
+
+const LDI = [
+  { chain:'metro',   city:'Karachi',    ldi:0.2755, n:54 },
+  { chain:'imtiaz',  city:'Karachi',    ldi:0.2398, n:47 },
+  { chain:'metro',   city:'Faisalabad', ldi:0.1939, n:38 },
+  { chain:'chaseup', city:'Karachi',    ldi:0.1786, n:35 },
+  { chain:'alfatah', city:'Faisalabad', ldi:0.0969, n:19 },
+  { chain:'alfatah', city:'Lahore',     ldi:0.0102, n:2  },
+  { chain:'imtiaz',  city:'Lahore',     ldi:0.0051, n:1  },
+];
+
+const STORE = [
+  { chain:'alfatah', city:'Faisalabad', idx:0.9599, dev:351.0,  vol:0.7814, lead:9.69  },
+  { chain:'alfatah', city:'Lahore',     idx:1.0197, dev:354.9,  vol:0.7867, lead:1.02  },
+  { chain:'chaseup', city:'Karachi',    idx:0.9772, dev:349.0,  vol:0.7925, lead:17.86 },
+  { chain:'imtiaz',  city:'Karachi',    idx:0.9642, dev:346.4,  vol:0.7922, lead:23.98 },
+  { chain:'imtiaz',  city:'Lahore',     idx:0.9832, dev:349.9,  vol:0.7910, lead:0.51  },
+  { chain:'metro',   city:'Faisalabad', idx:0.9825, dev:354.0,  vol:0.7882, lead:19.39 },
+  { chain:'metro',   city:'Islamabad',  idx:1.0596, dev:367.3,  vol:0.7897, lead:null  },
+  { chain:'metro',   city:'Karachi',    idx:1.0113, dev:353.2,  vol:0.7964, lead:27.55 },
+  { chain:'metro',   city:'Lahore',     idx:1.0343, dev:359.9,  vol:0.7963, lead:null  },
+];
+
+const CAT_LDI = [
+  {chain:'chaseup',city:'Karachi',   category:'baby',         ldi:0.40},
+  {chain:'imtiaz', city:'Karachi',   category:'baby',         ldi:0.30},
+  {chain:'alfatah',city:'Faisalabad',category:'baby',         ldi:0.10},
+  {chain:'metro',  city:'Faisalabad',category:'baby',         ldi:0.10},
+  {chain:'metro',  city:'Karachi',   category:'baby',         ldi:0.10},
+  {chain:'metro',  city:'Karachi',   category:'beverages',    ldi:0.375},
+  {chain:'imtiaz', city:'Karachi',   category:'beverages',    ldi:0.219},
+  {chain:'metro',  city:'Faisalabad',category:'beverages',    ldi:0.219},
+  {chain:'chaseup',city:'Karachi',   category:'beverages',    ldi:0.156},
+  {chain:'alfatah',city:'Faisalabad',category:'beverages',    ldi:0.031},
+  {chain:'metro',  city:'Faisalabad',category:'breakfast',    ldi:0.583},
+  {chain:'metro',  city:'Karachi',   category:'breakfast',    ldi:0.167},
+  {chain:'alfatah',city:'Faisalabad',category:'breakfast',    ldi:0.083},
+  {chain:'chaseup',city:'Karachi',   category:'breakfast',    ldi:0.083},
+  {chain:'imtiaz', city:'Karachi',   category:'breakfast',    ldi:0.083},
+  {chain:'imtiaz', city:'Karachi',   category:'cooking-oils', ldi:0.286},
+  {chain:'metro',  city:'Faisalabad',category:'cooking-oils', ldi:0.286},
+  {chain:'metro',  city:'Karachi',   category:'cooking-oils', ldi:0.286},
+  {chain:'chaseup',city:'Karachi',   category:'cooking-oils', ldi:0.071},
+  {chain:'imtiaz', city:'Lahore',    category:'cooking-oils', ldi:0.071},
+  {chain:'metro',  city:'Karachi',   category:'dairy',        ldi:0.50},
+  {chain:'imtiaz', city:'Karachi',   category:'dairy',        ldi:0.25},
+  {chain:'alfatah',city:'Faisalabad',category:'dairy',        ldi:0.10},
+  {chain:'metro',  city:'Faisalabad',category:'dairy',        ldi:0.10},
+  {chain:'chaseup',city:'Karachi',   category:'dairy',        ldi:0.05},
+  {chain:'metro',  city:'Karachi',   category:'frozen',       ldi:0.40},
+  {chain:'chaseup',city:'Karachi',   category:'frozen',       ldi:0.30},
+  {chain:'alfatah',city:'Faisalabad',category:'frozen',       ldi:0.10},
+  {chain:'imtiaz', city:'Karachi',   category:'frozen',       ldi:0.10},
+  {chain:'metro',  city:'Faisalabad',category:'frozen',       ldi:0.10},
+  {chain:'imtiaz', city:'Karachi',   category:'health',       ldi:0.375},
+  {chain:'metro',  city:'Karachi',   category:'health',       ldi:0.25},
+  {chain:'alfatah',city:'Faisalabad',category:'health',       ldi:0.125},
+  {chain:'chaseup',city:'Karachi',   category:'health',       ldi:0.125},
+  {chain:'metro',  city:'Faisalabad',category:'health',       ldi:0.125},
+  {chain:'imtiaz', city:'Karachi',   category:'household',    ldi:0.40},
+  {chain:'alfatah',city:'Faisalabad',category:'household',    ldi:0.20},
+  {chain:'metro',  city:'Faisalabad',category:'household',    ldi:0.15},
+  {chain:'metro',  city:'Karachi',   category:'household',    ldi:0.15},
+  {chain:'chaseup',city:'Karachi',   category:'household',    ldi:0.10},
+  {chain:'chaseup',city:'Karachi',   category:'personal-care',ldi:0.30},
+  {chain:'imtiaz', city:'Karachi',   category:'personal-care',ldi:0.30},
+  {chain:'metro',  city:'Faisalabad',category:'personal-care',ldi:0.15},
+  {chain:'metro',  city:'Karachi',   category:'personal-care',ldi:0.15},
+  {chain:'alfatah',city:'Faisalabad',category:'personal-care',ldi:0.10},
+  {chain:'chaseup',city:'Karachi',   category:'rice-pulses',  ldi:0.357},
+  {chain:'imtiaz', city:'Karachi',   category:'rice-pulses',  ldi:0.286},
+  {chain:'alfatah',city:'Faisalabad',category:'rice-pulses',  ldi:0.143},
+  {chain:'metro',  city:'Faisalabad',category:'rice-pulses',  ldi:0.143},
+  {chain:'metro',  city:'Karachi',   category:'rice-pulses',  ldi:0.071},
+  {chain:'metro',  city:'Karachi',   category:'snacks',       ldi:0.318},
+  {chain:'chaseup',city:'Karachi',   category:'snacks',       ldi:0.227},
+  {chain:'imtiaz', city:'Karachi',   category:'snacks',       ldi:0.182},
+  {chain:'metro',  city:'Faisalabad',category:'snacks',       ldi:0.136},
+  {chain:'alfatah',city:'Lahore',    category:'snacks',       ldi:0.091},
+  {chain:'alfatah',city:'Faisalabad',category:'snacks',       ldi:0.045},
+  {chain:'metro',  city:'Karachi',   category:'spices',       ldi:0.357},
+  {chain:'metro',  city:'Faisalabad',category:'spices',       ldi:0.286},
+  {chain:'alfatah',city:'Faisalabad',category:'spices',       ldi:0.214},
+  {chain:'chaseup',city:'Karachi',   category:'spices',       ldi:0.071},
+  {chain:'imtiaz', city:'Karachi',   category:'spices',       ldi:0.071},
+];
+
+// Top-15 most-dispersed products
+const DISPERSION_TOP15 = [
+  { name:'Gillette Fusion 1Unit',      spread:68.15, cat:'personal-care', cv:0.878 },
+  { name:'Pampers Diapers 10Unit',     spread:68.38, cat:'personal-care', cv:0.893 },
+  { name:'Centrum Multivitamin 1Unit', spread:66.38, cat:'health',        cv:0.843 },
+  { name:'Always Pads 20Unit',         spread:65.71, cat:'personal-care', cv:0.879 },
+  { name:'Walls Cornetto 1Unit',       spread:64.97, cat:'frozen',        cv:0.879 },
+  { name:'Huggies Newborn 20Unit',     spread:63.93, cat:'baby',          cv:0.890 },
+  { name:'Pampers Diapers 20Unit',     spread:58.22, cat:'personal-care', cv:0.745 },
+  { name:'Walls Cornetto 20Unit',      spread:54.54, cat:'frozen',        cv:1.127 },
+  { name:'Centrum Multivitamin 50Unit',spread:54.33, cat:'health',        cv:0.632 },
+  { name:'Huggies Newborn 50Unit',     spread:61.00, cat:'baby',          cv:0.905 },
+  { name:'Gora Gora Biscuits 1000G',   spread:59.75, cat:'snacks',        cv:1.192 },
+  { name:'Always Pads 50Unit',         spread:63.29, cat:'personal-care', cv:0.726 },
+  { name:'Knorr Ketchup 200G',         spread:27.75, cat:'spices',        cv:0.789 },
+  { name:'Cerelac Wheat 750G',         spread:27.37, cat:'baby',          cv:0.809 },
+  { name:'Rafhan Custard Powder 200G', spread:28.80, cat:'spices',        cv:0.803 },
+];
+
+// CV by category (avg)
+const CV_BY_CAT = {
+  'baby':          [0.88, 0.81, 0.78, 0.95, 0.74, 0.85, 0.90, 0.77],
+  'beverages':     [0.76, 0.82, 0.73, 0.81, 0.79, 0.69, 0.76, 0.86, 0.87, 0.74, 0.75, 0.64],
+  'breakfast':     [0.81, 0.79, 0.73, 0.79, 0.79, 0.85, 0.80, 0.84],
+  'cooking-oils':  [0.83, 0.75, 0.75, 0.75, 0.81, 0.60, 0.57, 0.88, 0.76, 0.86],
+  'dairy':         [0.75, 0.71, 0.75, 0.81, 0.78, 0.79, 0.66, 0.93, 0.77, 0.93, 0.74, 0.63, 0.82, 0.80, 0.94],
+  'frozen':        [0.75, 0.81, 0.66, 0.88, 0.80, 0.66, 0.88, 1.13],
+  'health':        [0.63, 0.84, 0.85, 0.74, 0.80, 0.75, 0.85, 0.94],
+  'household':     [0.74, 0.71, 0.72, 0.82, 0.79, 0.70, 0.77, 0.82, 0.68, 0.82, 0.86, 0.82, 0.73],
+  'personal-care': [0.77, 0.83, 0.72, 0.79, 0.76, 0.83, 0.88, 0.72, 0.82, 0.82, 0.81, 0.82, 0.76, 0.80, 0.89, 0.77, 0.88],
+  'rice-pulses':   [0.74, 0.78, 0.78, 0.78, 0.78, 0.81, 0.89, 0.95, 0.81],
+  'snacks':        [0.53, 0.64, 0.72, 0.79, 0.82, 0.81, 0.81, 0.82, 0.81, 0.82, 0.80, 0.72, 0.87, 0.79, 1.04, 0.79, 0.90, 0.72, 0.81, 0.80],
+  'spices':        [0.79, 0.82, 0.80, 0.83, 0.83, 0.78, 0.88, 0.74, 0.80, 0.78, 0.89],
+};
+
+// ─── Colour helpers ──────────────────────────────────────────────────────────
+const CHAIN_COLORS = {
+  metro:   '#6c63ff',
+  imtiaz:  '#00d4aa',
+  alfatah: '#ff6b6b',
+  chaseup: '#ffd166',
+};
+const CHAIN_BG = {
+  metro:   '#6c63ff44',
+  imtiaz:  '#00d4aa44',
+  alfatah: '#ff6b6b44',
+  chaseup: '#ffd16644',
+};
+const CAT_COLORS = {
+  'baby':'#f472b6','beverages':'#60a5fa','breakfast':'#fbbf24','cooking-oils':'#34d399',
+  'dairy':'#a78bfa','frozen':'#4fc3f7','health':'#f87171','household':'#6ee7b7',
+  'personal-care':'#c084fc','rice-pulses':'#fb923c','snacks':'#f59e0b','spices':'#86efac',
+};
+
+// ─── Chart defaults ───────────────────────────────────────────────────────────
+Chart.defaults.color = '#7d87a8';
+Chart.defaults.borderColor = '#2a2f4a';
+Chart.defaults.font.family = 'Inter';
+
+// ─── 1. LDI Bar ───────────────────────────────────────────────────────────────
+const ldiCtx = document.getElementById('ldiBar').getContext('2d');
+new Chart(ldiCtx, {
+  type: 'bar',
+  data: {
+    labels: LDI.map(d => `${d.chain}\n${d.city}`),
+    datasets: [{
+      label: 'LDI',
+      data: LDI.map(d => +(d.ldi * 100).toFixed(1)),
+      backgroundColor: LDI.map(d => CHAIN_BG[d.chain]),
+      borderColor:     LDI.map(d => CHAIN_COLORS[d.chain]),
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `LDI: ${ctx.parsed.y}%  (${LDI[ctx.dataIndex].n} products)`
+        }
+      }
+    },
+    scales: {
+      y: { grid: { color: '#2a2f4a' }, ticks: { callback: v => v + '%' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// ─── 2. Store Scatter ─────────────────────────────────────────────────────────
+const scatterCtx = document.getElementById('storeScatter').getContext('2d');
+const scatterDatasets = [...new Set(STORE.map(d => d.chain))].map(chain => ({
+  label: chain,
+  data: STORE.filter(d => d.chain === chain).map(d => ({ x: d.idx, y: d.vol, city: d.city })),
+  backgroundColor: CHAIN_COLORS[chain] + 'cc',
+  borderColor: CHAIN_COLORS[chain],
+  pointRadius: 9,
+  pointHoverRadius: 12,
+}));
+new Chart(scatterCtx, {
+  type: 'scatter',
+  data: { datasets: scatterDatasets },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: {
+        labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 } }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => `${ctx.dataset.label} / ${ctx.raw.city}  idx=${ctx.parsed.x.toFixed(3)}  vol=${ctx.parsed.y.toFixed(4)}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        title: { display: true, text: 'Price Index (1 = market avg)', color: '#7d87a8' },
+        grid: { color: '#2a2f4a' },
+      },
+      y: {
+        title: { display: true, text: 'Volatility Score', color: '#7d87a8' },
+        grid: { color: '#2a2f4a' },
+        min: 0.77, max: 0.81
+      }
+    }
+  }
+});
+
+// ─── 3. Category LDI Bar (with filter) ────────────────────────────────────────
+const allCats = [...new Set(CAT_LDI.map(d => d.category))].sort();
+let activeCat = allCats[0];
+
+const catFilterEl = document.getElementById('catFilter');
+allCats.forEach(cat => {
+  const btn = document.createElement('button');
+  btn.className = 'filter-btn' + (cat === activeCat ? ' active' : '');
+  btn.textContent = cat;
+  btn.onclick = () => {
+    activeCat = cat;
+    catFilterEl.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateCatChart();
+  };
+  catFilterEl.appendChild(btn);
+});
+
+const catCtx = document.getElementById('catBar').getContext('2d');
+const catChart = new Chart(catCtx, {
+  type: 'bar',
+  data: { labels: [], datasets: [] },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { usePointStyle: true, font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => `LDI: ${(ctx.parsed.y * 100).toFixed(1)}%` } }
+    },
+    scales: {
+      y: { grid: { color: '#2a2f4a' }, ticks: { callback: v => (v * 100).toFixed(0) + '%' }, max: 0.7 },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+function updateCatChart() {
+  const rows = CAT_LDI.filter(d => d.category === activeCat);
+  const chains = [...new Set(rows.map(d => d.chain))];
+  catChart.data.labels = rows.map(d => `${d.chain} / ${d.city}`);
+  catChart.data.datasets = [{
+    label: activeCat,
+    data: rows.map(d => d.ldi),
+    backgroundColor: rows.map(d => CHAIN_BG[d.chain]),
+    borderColor: rows.map(d => CHAIN_COLORS[d.chain]),
+    borderWidth: 2,
+    borderRadius: 5,
+  }];
+  catChart.update('active');
+}
+updateCatChart();
+
+// ─── 4. CV Box-ish (avg ± std bars per category) ─────────────────────────────
+function mean(arr) { return arr.reduce((s,v) => s+v, 0) / arr.length; }
+function std(arr) { const m = mean(arr); return Math.sqrt(arr.reduce((s,v) => s+(v-m)**2, 0)/arr.length); }
+
+const cvLabels = Object.keys(CV_BY_CAT);
+const cvMeans  = cvLabels.map(k => +mean(CV_BY_CAT[k]).toFixed(4));
+const cvStds   = cvLabels.map(k => +std(CV_BY_CAT[k]).toFixed(4));
+
+const cvCtx = document.getElementById('cvBox').getContext('2d');
+new Chart(cvCtx, {
+  type: 'bar',
+  data: {
+    labels: cvLabels,
+    datasets: [
+      {
+        label: 'Avg CV',
+        data: cvMeans,
+        backgroundColor: cvLabels.map(k => CAT_COLORS[k] + '55'),
+        borderColor:     cvLabels.map(k => CAT_COLORS[k]),
+        borderWidth: 2,
+        borderRadius: 5,
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `Avg CV: ${ctx.parsed.x.toFixed(3)}  ±${cvStds[ctx.dataIndex].toFixed(3)}`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: '#2a2f4a' }, min: 0.5, max: 1.1 },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ─── 5. Top-15 Spread Bar ─────────────────────────────────────────────────────
+const spreadCtx = document.getElementById('spreadBar').getContext('2d');
+const sortedD = [...DISPERSION_TOP15].sort((a,b) => b.spread - a.spread);
+new Chart(spreadCtx, {
+  type: 'bar',
+  data: {
+    labels: sortedD.map(d => d.name.length > 22 ? d.name.substring(0,22)+'…' : d.name),
+    datasets: [{
+      label: 'Price Spread Ratio',
+      data: sortedD.map(d => d.spread),
+      backgroundColor: sortedD.map(d => (CAT_COLORS[d.cat] || '#6c63ff') + '55'),
+      borderColor:     sortedD.map(d => CAT_COLORS[d.cat] || '#6c63ff'),
+      borderWidth: 2,
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `Spread: ${ctx.parsed.x.toFixed(1)}×  (${sortedD[ctx.dataIndex].cat})`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: '#2a2f4a' }, title: { display: true, text: 'Max/Min Price Ratio', color: '#7d87a8' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ─── 6. Store Table ───────────────────────────────────────────────────────────
+const tbody = document.getElementById('storeTableBody');
+STORE.forEach(d => {
+  const tr = document.createElement('tr');
+  const indexColor = d.idx > 1.02 ? '#f87171' : d.idx < 0.98 ? '#34d399' : '#fbbf24';
+  tr.innerHTML = `
+    <td><span class="pill pill-${d.chain}">${d.chain}</span></td>
+    <td>${d.city}</td>
+    <td style="color:${indexColor};font-weight:600">${d.idx.toFixed(4)}</td>
+    <td>PKR ${d.dev.toFixed(0)}</td>
+    <td>${(d.vol * 100).toFixed(2)}%</td>
+    <td>${d.lead != null ? d.lead.toFixed(1) + '%' : '—'}</td>
+  `;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>

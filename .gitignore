@@ -1,0 +1,6 @@
+data/
+*.csv
+*.db
+logs/
+reports/
+__pycache__/
